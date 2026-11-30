@@ -1,0 +1,11 @@
+Sons e músicas do CrashBomber - todos em domínio público (CC0 1.0)
+
+Efeitos sonoros: Kenney (www.kenney.nl) - CC0
+  - Impact Sounds (pedra, madeira, quebra, batida)
+  - Interface Sounds (clique, compra, erro)
+  - Digital Audio (moeda)
+Os demais efeitos (explosões, pavio, chefões) são sintetizados no próprio jogo.
+
+Músicas: "Apple Cider Juiced!" - Zane Little Music (OpenGameArt) - CC0
+  https://opengameart.org/content/apple-cider-juiced
+  (cópia obtida em github.com/zuujis-cc0/opengameart-music)

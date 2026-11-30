@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1c2c">
+  <title>CrashBomber</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game" class="pixel"></canvas>
+
+  <!-- MENU -->
+  <section id="menu" class="screen active">
+    <canvas id="menuBg" class="menu-bg pixel"></canvas>
+    <div class="menu-wrap">
+      <div class="logo">
+        <div class="logo-top">CRASH</div>
+        <div class="logo-bottom">BOMBER</div>
+        <div class="tagline">Explode tudo. Acha a saída.</div>
+      </div>
+      <div class="menu-side">
+        <canvas id="menuHero" class="menu-hero pixel" width="48" height="32"></canvas>
+        <div class="menu-buttons">
+          <button class="btn big primary" data-go="levels">▶ JOGAR</button>
+          <button class="btn big" data-go="shop">🛒 LOJA</button>
+          <div class="menu-row">
+            <button class="btn small" id="soundBtn">Som</button>
+            <button class="btn small" id="musicBtn">Música</button>
+            <button class="btn small" id="helpBtn">Como jogar</button>
+            <button class="btn small" id="updateBtn" style="display:none">Atualizar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="version" class="version"></div>
+  </section>
+
+  <!-- MAPA DAS FASES -->
+  <section id="levels" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <button class="btn icon" id="worldPrev">◀</button>
+      <h2 id="worldTitle" class="world-title">Mundo</h2>
+      <button class="btn icon" id="worldNext">▶</button>
+      <div class="stars-total" id="starsTotal">★ 0</div>
+      <div class="coins"><span class="coin-ico"></span><span class="coin-val">0</span></div>
+    </header>
+    <div class="levels-body">
+      <div id="worldDots" class="world-dots"></div>
+      <div id="levelGrid" class="level-grid"></div>
+      <div id="worldInfo" class="world-info"></div>
+    </div>
+  </section>
+
+  <!-- LOJA -->
+  <section id="shop" class="screen">
+    <header class="topbar">
+      <button class="btn icon" data-go="back">←</button>
+      <h2>Loja</h2>
+      <div class="mode-toggle">
+        <button class="btn small" id="tabUp">⚡ Melhorias</button>
+        <button class="btn small" id="tabSkin">🎨 Visual</button>
+      </div>
+      <div class="coins"><span class="coin-ico"></span><span class="coin-val">0</span></div>
+    </header>
+    <div id="shopList" class="shop-list"></div>
+  </section>
+
+  <!-- HUD DA FASE -->
+  <section id="hud" class="screen hud">
+    <div class="hud-left">
+      <div id="hudLevel" class="hud-level">1-1</div>
+      <div id="hudHearts" class="hud-hearts"></div>
+      <div class="hud-stats">
+        <div><canvas class="stat-ico pixel" data-ico="bomba" width="16" height="16"></canvas><b id="stBomb">1</b></div>
+        <div><canvas class="stat-ico pixel" data-ico="fogo" width="16" height="16"></canvas><b id="stFire">1</b></div>
+        <div><canvas class="stat-ico pixel" data-ico="patins" width="16" height="16"></canvas><b id="stSpeed">0</b></div>
+        <div id="stKickRow"><canvas class="stat-ico pixel" data-ico="chute" width="16" height="16"></canvas><b>✓</b></div>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="hud-row">
+        <div id="hudTime" class="hud-time">3:20</div>
+        <button class="btn icon" id="pauseBtn">❚❚</button>
+      </div>
+      <div class="coins"><span class="coin-ico"></span><span id="hudCoins" class="coin-val">0</span></div>
+      <div id="hudEnemies" class="hud-enemies"></div>
+    </div>
+    <div id="banner" class="banner"></div>
+    <div id="stick" class="stick"><div id="stickKnob" class="stick-knob"></div></div>
+    <div id="touchLeft" class="touch-left"></div>
+    <div id="bombBtn" class="bomb-btn"><span>BOMBA</span></div>
+  </section>
+
+  <!-- PAUSA -->
+  <section id="pause" class="overlay">
+    <div class="panel">
+      <h2>Pausado</h2>
+      <button class="btn big primary" id="resumeBtn">Continuar</button>
+      <button class="btn big" id="restartBtn">Reiniciar</button>
+      <button class="btn big danger" id="quitBtn">Sair da fase</button>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <section id="result" class="overlay">
+    <div class="panel">
+      <h2 id="resTitle">Fase concluída!</h2>
+      <div id="resStars" class="res-stars"></div>
+      <p id="resReason" class="reason"></p>
+      <div id="resRows" class="res-rows"></div>
+      <div class="res-buttons">
+        <button class="btn" id="resMenu">☰ Fases</button>
+        <button class="btn" id="resRetry">↻ De novo</button>
+        <button class="btn primary" id="resNext">Próxima ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AJUDA -->
+  <section id="help" class="overlay">
+    <div class="panel help">
+      <h2>Como jogar</h2>
+      <ul>
+        <li><b>Mova</b> arrastando o dedo no lado <b>esquerdo</b> da tela. Toque em <b>BOMBA</b> (direita) para soltar uma bomba.</li>
+        <li>A bomba explode em <b>cruz</b> depois de 2 segundos. Fuja da linha do fogo! Explosões acendem outras bombas em cadeia.</li>
+        <li><b>Quebre os blocos</b> para achar <b>poderes</b>: bomba +1, fogo +1, patins, chute, escudo, coração, superfogo, relógio e atravessa-blocos.</li>
+        <li><b>A saída</b> está escondida debaixo de um bloco. Ela só abre depois que <b>todos os monstros</b> forem derrotados.</li>
+        <li><b>100 fases em 10 mundos.</b> A cada 10 fases tem um <b>CHEFÃO</b>: fuja dos quadrados vermelhos piscando e acerte ele com as explosões.</li>
+        <li>Cada fase vale até <b>3 estrelas</b>: passar, passar <b>sem levar dano</b> e passar <b>dentro do tempo</b> (⏱ mostrado no mapa).</li>
+        <li>Junte <b>moedas</b> e compre <b>melhorias permanentes</b> e roupas novas na <b>Loja</b>.</li>
+        <li>No Cemitério e na Caverna está <b>escuro</b>: só dá para ver perto de você e das explosões.</li>
+        <li>No computador: <b>setas</b> ou <b>WASD</b> para andar, <b>Espaço</b> para a bomba e <b>Esc</b> para pausar.</li>
+      </ul>
+      <button class="btn big primary" id="helpClose">Bora!</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/pixel.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

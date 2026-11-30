@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- bomba -->
+    <path android:fillColor="#1A1C2C" android:strokeColor="#0B0C14" android:strokeWidth="2.5"
+        android:pathData="M52,62 m-20,0 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0" />
+    <path android:fillColor="#566C86"
+        android:pathData="M44,52 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+    <!-- bocal -->
+    <path android:fillColor="#333C57" android:strokeColor="#0B0C14" android:strokeWidth="2"
+        android:pathData="M58,38 L68,44 L64,50 L54,44 Z" />
+    <!-- pavio -->
+    <path android:fillColor="#00000000" android:strokeColor="#C7B08B" android:strokeWidth="3"
+        android:pathData="M63,41 Q70,30 78,32" />
+    <!-- faísca -->
+    <path android:fillColor="#FFCD38" android:pathData="M80,24 L83,30 L90,31 L84,35 L86,42 L80,37 L74,42 L76,35 L70,31 L77,30 Z" />
+    <path android:fillColor="#EF7D57" android:pathData="M80,29 L82,32 L85,33 L82,35 L83,38 L80,36 L77,38 L78,35 L75,33 L78,32 Z" />
+</vector>

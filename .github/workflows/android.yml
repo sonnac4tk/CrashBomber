@@ -1,0 +1,97 @@
+name: CrashBomber CI
+
+# A cada push no código, o GitHub compila o APK e publica na branch "main":
+#   crashbomber.apk  -> o app
+#   version.json          -> usado pelo app para avisar que existe versão nova
+#   README.md             -> link de download
+on:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Impressão digital da parte Android
+        # Muda só quando o código Android muda (Kotlin, manifest, recursos, gradle).
+        # Se não mudar, o app instalado baixa só o pacote do jogo (www.zip), sem reinstalar.
+        run: |
+          H=$(git ls-files -s app/src/main/java app/src/main/res app/src/main/AndroidManifest.xml app/build.gradle.kts app/crashbomber-release.jks build.gradle.kts settings.gradle.kts gradle.properties gradle | sha256sum | cut -c1-16)
+          echo "NATIVE_HASH=$H" >> "$GITHUB_ENV"
+          echo "Parte Android: $H"
+
+      - name: Compilar APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -PversionCode=${{ github.run_number }} -PnativeHash=$NATIVE_HASH
+
+      - name: Publicar na branch main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VC: ${{ github.run_number }}
+          REPO: ${{ github.repository }}
+        run: |
+          NOTES="$(git log -1 --format=%s)"
+          mkdir dist
+          cp app/build/outputs/apk/release/app-release.apk dist/crashbomber.apk
+          (cd app/src/main/assets/www && zip -q -r -X "$GITHUB_WORKSPACE/dist/www.zip" .)
+          WSHA=$(sha256sum dist/www.zip | cut -c1-64)
+          jq -n --argjson vc "$VC" --arg vn "1.0.$VC" \
+            --arg url "https://raw.githubusercontent.com/$REPO/main/crashbomber.apk?v=$VC" \
+            --arg web "https://raw.githubusercontent.com/$REPO/main/www.zip?v=$VC" \
+            --arg wsha "$WSHA" --arg nh "$NATIVE_HASH" \
+            --arg notes "$NOTES" \
+            '{versionCode: $vc, versionName: $vn, apkUrl: $url, webUrl: $web, webSha256: $wsha, nativeHash: $nh, notes: $notes}' > dist/version.json
+          cat > dist/README.md <<MD
+          # CrashBomber 💣
+
+          Jogo de bombas para Android: explode blocos, pega poderes, derrota os monstros e encontra a saída.
+          São 100 fases em 10 mundos, e a cada 10 fases tem um chefão!
+
+          ## Baixar
+
+          👉 **[Baixar o CrashBomber (versão 1.0.$VC)](https://github.com/$REPO/raw/main/crashbomber.apk)**
+
+          1. Abra o link acima no celular.
+          2. Toque no arquivo baixado e permita a instalação quando o Android pedir.
+
+          ## Atualizações
+
+          O app procura versões novas ao abrir e ao voltar para o jogo.
+          Quando a mudança é só no jogo, ele baixa um pacote leve (\`www.zip\`) e aplica **sem reinstalar**.
+          Só quando a parte Android muda é que aparece a instalação do APK.
+
+          Esta branch só guarda a versão mais recente:
+
+          - \`crashbomber.apk\`: o app.
+          - \`www.zip\`: o pacote do jogo para a atualização leve.
+          - \`version.json\`: a versão que o app usa para saber se há atualização.
+
+          O código-fonte fica na branch \`${GITHUB_REF_NAME}\`.
+          MD
+          sed -i 's/^          //' dist/README.md
+          cd dist
+          git init -q -b main
+          git config user.name "CrashBomber CI"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CrashBomber 1.0.$VC"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" main
