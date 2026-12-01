@@ -84,13 +84,13 @@ canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: b
 .mode-toggle .btn.on { --c1: #ffe36a; --c2: #ffb81f; --sh: #b87a00; color: var(--ink); text-shadow: none; }
 
 /* mapa de fases */
-.levels-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px 16px; min-height: 0; }
+.levels-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 16px; min-height: 0; overflow-y: auto; touch-action: pan-y; }
 .world-dots { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
 .world-dots i { width: 16px; height: 16px; border: 3px solid var(--ink); background: #4a508a; display: block; border-radius: 50%; cursor: pointer; }
 .world-dots i.done { background: var(--green); }
 .world-dots i.cur { background: var(--yellow); transform: scale(1.3); }
 .world-dots i.lock { opacity: 0.45; }
-.level-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 12px; width: min(100%, 640px); }
+.level-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 12px; width: min(100%, 640px, calc((100vh - 190px) * 3.25 + 48px)); }
 .lv { aspect-ratio: 1.3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
   font-size: clamp(17px, 4.6vh, 28px); padding: 2px; min-width: 0; border-radius: 18px; }
 .lv .st { font-size: clamp(11px, 2.6vh, 16px); color: var(--yellow); letter-spacing: 1px; text-shadow: 0 1px 0 var(--ink); }
@@ -171,7 +171,11 @@ canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: b
 .res-rows div:last-child { border: none; }
 .res-rows div.tot { color: var(--yellow); font-weight: 700; font-size: 19px; }
 .res-buttons { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
-.help ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 400; }
+/* ajuda: título e botão sempre visíveis, só a lista rola */
+.panel.help { overflow: hidden; padding: 12px 18px 4px; }
+.help ul { margin: 0; padding: 0 6px 0 22px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 400;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+.help-foot { flex: none; padding-top: 4px; }
 .help b { color: var(--yellow); font-weight: 700; }
 
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: rgba(20,18,46,0.95); border: 3px solid var(--ink); border-radius: 999px; padding: 8px 18px; z-index: 50;
@@ -179,6 +183,18 @@ canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: b
 .toast.show { opacity: 1; }
 
 @media (max-height: 420px) {
+  #result .panel { display: grid; grid-template-columns: 1fr 1.15fr; grid-template-areas: "t r" "s r" "e r" "b r"; align-items: center; justify-items: center;
+    column-gap: 18px; row-gap: 4px; max-width: 780px; padding: 12px 18px 6px; }
+  #resTitle { grid-area: t; font-size: 24px; }
+  #resStars { grid-area: s; font-size: 38px; }
+  #resReason { grid-area: e; font-size: 13px; }
+  #resRows { grid-area: r; align-self: center; padding: 6px 12px; }
+  #resRows div { font-size: 14px; }
+  #result .res-buttons { grid-area: b; }
+  #result .res-buttons .btn { padding: 6px 12px; font-size: 15px; }
+  .help ul { font-size: 13.5px; gap: 4px; }
+  .panel h2 { font-size: 22px; }
+  .world-info { font-size: 12px; }
   .btn.big { min-width: 200px; padding: 7px 20px; }
   .topbar { padding-top: 5px; }
   .btn.icon { width: 40px; height: 40px; }

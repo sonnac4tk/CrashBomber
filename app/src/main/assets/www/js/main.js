@@ -68,11 +68,15 @@
   $('#soundBtn').addEventListener('click', () => { save.sound = !save.sound; Audio.init(); Audio.setEnabled(save.sound); Save.save(); refreshSettings(); Audio.on('click'); });
   $('#musicBtn').addEventListener('click', () => { save.music = !save.music; Audio.init(); Audio.setMusic(save.music); Save.save(); refreshSettings(); Audio.on('click'); });
   $('#helpBtn').addEventListener('click', () => { Audio.init(); Audio.on('click'); overlay('help', true); });
-  $('#helpClose').addEventListener('click', () => {
-    Audio.on('click'); overlay('help', false);
+  // fechar a ajuda (botão, voltar do Android ou toque fora do painel) sempre libera a fase
+  function closeHelp() {
+    if (!$('#help').classList.contains('active')) return;
+    overlay('help', false);
     if (!save.seenHelp) { save.seenHelp = true; Save.save(); }
     if (pendingStart) { const n = pendingStart; pendingStart = 0; startLevel(n); }
-  });
+  }
+  $('#helpClose').addEventListener('click', () => { Audio.on('click'); closeHelp(); });
+  $('#help').addEventListener('click', (e) => { if (e.target.id === 'help') closeHelp(); });
   refreshSettings();
 
   if (G.AndroidApp) {
@@ -336,7 +340,7 @@
 
   // ---------------- botão voltar do Android ----------------
   function handleBack() {
-    if ($('#help').classList.contains('active')) { overlay('help', false); pendingStart = 0; return true; }
+    if ($('#help').classList.contains('active')) { closeHelp(); return true; }
     if (screen === 'hud') {
       if ($('#result').classList.contains('active')) { $('#resMenu').click(); return true; }
       if (game && game.state === 'play') { setPause(!paused); return true; }
@@ -383,25 +387,32 @@
   resize();
 
   // ---------------- laço ----------------
+  let frameErrors = 0;
   function frame(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000);
-    lastT = now; clock += dt;
-    if (screen === 'menu') {
-      CB.Render.menuBg($('#menuBg'), clock);
-      drawHero();
-    }
-    if (screen === 'hud' && game) {
-      if (!paused) {
-        inputState.dirs = readDirs();
-        // uma bomba por toque, mesmo que o quadro demore
-        game.update(dt, inputState);
-        inputState.bomb = false;
-      }
-      CB.Render.draw(ctx, game, Save.skin(), clock);
-      updateHud();
-      if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('#banner').classList.remove('show'); }
-    }
+    // agenda o próximo quadro antes de tudo: um erro num quadro não pode parar o jogo
     requestAnimationFrame(frame);
+    // o relógio do quadro pode vir um pouco antes do horário de abertura: nunca deixa o tempo andar para trás
+    const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000));
+    lastT = Math.max(lastT, now); clock += dt;
+    try {
+      if (screen === 'menu') {
+        CB.Render.menuBg($('#menuBg'), clock);
+        drawHero();
+      }
+      if (screen === 'hud' && game) {
+        if (!paused) {
+          inputState.dirs = readDirs();
+          // uma bomba por toque, mesmo que o quadro demore
+          game.update(dt, inputState);
+          inputState.bomb = false;
+        }
+        CB.Render.draw(ctx, game, Save.skin(), clock);
+        updateHud();
+        if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('#banner').classList.remove('show'); }
+      }
+    } catch (e) {
+      if (frameErrors++ < 3 && G.console) G.console.error('Erro no quadro:', e);
+    }
   }
   requestAnimationFrame(frame);
 

@@ -321,7 +321,7 @@
       const ctx = cv.getContext('2d');
       const W = cv.width, H = cv.height, T = Math.max(32, Math.round(H / 7));
       ctx.imageSmoothingEnabled = true;
-      const w = Math.floor(time / 6) % CB.WORLDS.length, tl = CB.Px.tiles(w);
+      const n = CB.WORLDS.length, w = ((Math.floor(time / 6) % n) + n) % n, tl = CB.Px.tiles(w);
       const off = (time * T * 0.4) % (T * 2);
       for (let y = -1; y * T < H + T; y++) for (let x = -2; x * T < W + T; x++) {
         const X = x * T + off, Y = y * T;
