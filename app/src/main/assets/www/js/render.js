@@ -1,7 +1,19 @@
-/* CrashBomber - desenho da arena */
+/* CrashBomber - desenho da arena (estilo cartoon) */
 (function (G) {
   'use strict';
   const CB = (G.CB = G.CB || {});
+  const FONT = 'Fredoka, "Trebuchet MS", sans-serif';
+
+  function rrect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function shadow(ctx, cx, cy, w, h, a) {
+    ctx.fillStyle = 'rgba(0,0,0,' + (a || 0.25) + ')';
+    ctx.beginPath(); ctx.ellipse(cx, cy, w, h, 0, 0, Math.PI * 2); ctx.fill();
+  }
 
   const R = {
     layout(cv) {
@@ -10,21 +22,36 @@
       return { T, ox: Math.floor((W - T * CB.COLS) / 2), oy: Math.floor((H - T * CB.ROWS) / 2), W, H };
     },
 
+    background(ctx, L, world) {
+      const key = world.id + L.W + 'x' + L.H;
+      if (this._bgKey !== key) {
+        const c = this._bg || (this._bg = document.createElement('canvas'));
+        c.width = L.W; c.height = L.H;
+        const x = c.getContext('2d');
+        const g = x.createRadialGradient(L.W / 2, L.H / 2, L.H * 0.2, L.W / 2, L.H / 2, L.W * 0.7);
+        g.addColorStop(0, CB.Px.shade(world.sky, -0.25)); g.addColorStop(1, CB.Px.shade(world.wall, -0.6));
+        x.fillStyle = g; x.fillRect(0, 0, L.W, L.H);
+        // bolinhas decorativas
+        x.fillStyle = 'rgba(255,255,255,0.05)';
+        const s = L.T * 0.9;
+        for (let yy = 0; yy < L.H + s; yy += s) for (let xx = (yy / s) % 2 ? s / 2 : 0; xx < L.W + s; xx += s) { x.beginPath(); x.arc(xx, yy, s * 0.18, 0, Math.PI * 2); x.fill(); }
+        this._bgKey = key;
+      }
+      ctx.drawImage(this._bg, 0, 0);
+    },
+
     draw(ctx, g, skin, time) {
-      const cv = ctx.canvas, L = this.layout(cv), T = L.T, u = T / 16;
+      const cv = ctx.canvas, L = this.layout(cv), T = L.T;
       const world = CB.WORLDS[g.lv.world], tl = CB.Px.tiles(g.lv.world);
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = CB.Px.shade(world.wall, -0.55);
-      ctx.fillRect(0, 0, L.W, L.H);
-      // listras decorativas nas laterais
-      ctx.fillStyle = CB.Px.shade(world.wall, -0.45);
-      for (let x = -L.H; x < L.W; x += T) { ctx.beginPath(); ctx.moveTo(x, L.H); ctx.lineTo(x + L.H, 0); ctx.lineTo(x + L.H + T / 2, 0); ctx.lineTo(x + T / 2, L.H); ctx.fill(); }
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      this.background(ctx, L, world);
 
       ctx.save();
       let sx = 0, sy = 0;
       if (g.shake > 0) { sx = (Math.random() - 0.5) * T * 0.25; sy = (Math.random() - 0.5) * T * 0.25; }
       ctx.translate(L.ox + Math.round(sx), L.oy + Math.round(sy));
-      const px = (v) => Math.round(v * T);
+      // sombra da arena
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(ctx, T * 0.15, T * 0.25, g.W * T, g.H * T, T * 0.4); ctx.fill();
 
       // chão e paredes
       for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
@@ -35,66 +62,72 @@
           ctx.drawImage(border ? tl.wall : tl.pillar, X, Y, T, T);
         } else {
           ctx.drawImage(tl.floor[(x + y) & 1], X, Y, T, T);
-          // sombra embaixo das paredes
-          if (g.tile(x, y - 1) !== 0) { ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(X, Y, T, Math.round(T * 0.2)); }
+          if (g.tile(x, y - 1) !== 0) {
+            const gr = ctx.createLinearGradient(0, Y, 0, Y + T * 0.3);
+            gr.addColorStop(0, 'rgba(0,0,0,0.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gr; ctx.fillRect(X, Y, T, T * 0.3);
+          }
         }
       }
 
       // porta
       if (g.doorShown && g.door >= 0) {
         const x = g.door % g.W, y = Math.floor(g.door / g.W);
+        if (g.doorOpen) {
+          const gl = ctx.createRadialGradient((x + 0.5) * T, (y + 0.5) * T, 0, (x + 0.5) * T, (y + 0.5) * T, T);
+          gl.addColorStop(0, 'rgba(154,246,255,' + (0.5 + 0.2 * Math.sin(time * 6)) + ')'); gl.addColorStop(1, 'rgba(154,246,255,0)');
+          ctx.fillStyle = gl; ctx.fillRect((x - 0.5) * T, (y - 0.5) * T, T * 2, T * 2);
+        }
         ctx.drawImage(CB.Px.door(g.doorOpen), x * T, y * T, T, T);
-        if (g.doorOpen) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(time * 6); ctx.fillStyle = '#73eff7'; ctx.fillRect(x * T, y * T, T, T); ctx.globalAlpha = 1; }
       }
 
       // poderes no chão
       for (const k in g.items) {
         const i = +k, x = i % g.W, y = Math.floor(i / g.W), it = g.items[k];
-        const bob = Math.round(Math.sin(time * 5 + i) * u);
-        if (it.type === 'moeda') ctx.drawImage(CB.Px.coin(Math.floor(time * 8 + i) % 4), x * T, y * T + bob, T, T);
+        const bob = Math.sin(time * 5 + i) * T * 0.05;
+        shadow(ctx, (x + 0.5) * T, (y + 0.88) * T, T * 0.3, T * 0.07, 0.2);
+        if (it.type === 'moeda') ctx.drawImage(CB.Px.coin(Math.floor(time * 8 + i) % 4), x * T + T * 0.12, y * T + T * 0.08 + bob, T * 0.76, T * 0.76);
         else {
           if (it.safe > 0.4 && Math.floor(time * 16) % 2) continue;
-          ctx.drawImage(CB.Px.item(it.type), x * T, y * T + bob, T, T);
+          ctx.drawImage(CB.Px.item(it.type), x * T + T * 0.06, y * T + bob, T * 0.88, T * 0.88);
         }
       }
 
       // blocos destrutíveis
-      for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) if (g.grid[y * g.W + x] === 2) {
-        ctx.drawImage(tl.soft, x * T, y * T, T, T);
-        if (g.player.ghost > 0 && Math.floor(g.player.x) === x && Math.floor(g.player.y) === y) { /* jogador dentro: desenhado depois */ }
-      }
+      for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) if (g.grid[y * g.W + x] === 2) ctx.drawImage(tl.soft, x * T, y * T, T, T);
       for (const br of g.breaking) {
-        const k = br.t / 0.4, s = T * (0.4 + 0.6 * k);
+        const k = br.t / 0.4, s = T * (0.5 + 0.6 * (1 - k));
         ctx.globalAlpha = k;
         ctx.drawImage(tl.soft, br.x * T + (T - s) / 2, br.y * T + (T - s) / 2, s, s);
-        ctx.fillStyle = '#ffcd38'; ctx.globalAlpha = k * 0.5; ctx.fillRect(br.x * T, br.y * T, T, T);
         ctx.globalAlpha = 1;
       }
 
       // avisos (quadrados piscando em vermelho)
       for (const w of g.warnings) {
         const k = 1 - w.t / w.total, blink = Math.floor(time * (8 + k * 16)) % 2;
-        ctx.fillStyle = blink ? 'rgba(255,64,64,0.55)' : 'rgba(255,205,56,0.35)';
-        for (const i of w.tiles) { const x = i % g.W, y = Math.floor(i / g.W); ctx.fillRect(x * T + u, y * T + u, T - 2 * u, T - 2 * u); }
+        ctx.fillStyle = blink ? 'rgba(255,64,64,0.5)' : 'rgba(255,205,56,0.3)';
+        ctx.strokeStyle = blink ? 'rgba(255,255,255,0.7)' : 'rgba(255,64,64,0.6)';
+        ctx.lineWidth = Math.max(1.5, T * 0.05);
+        for (const i of w.tiles) { const x = i % g.W, y = Math.floor(i / g.W); rrect(ctx, x * T + T * 0.08, y * T + T * 0.08, T * 0.84, T * 0.84, T * 0.18); ctx.fill(); ctx.stroke(); }
       }
 
       // bombas
       for (const b of g.bombs) {
         const f = b.t < 0.7 ? Math.floor(time * 14) % 3 : Math.floor(time * 4) % 3;
-        const img = CB.Px.bomb(f);
         const X = (b.x - 0.5) * T, Y = (b.y - 0.5) * T;
-        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(X + 3 * u, Y + 13 * u, 10 * u, 2 * u);
-        if (b.owner === 'b') { ctx.fillStyle = 'rgba(255,64,64,0.35)'; ctx.fillRect(X, Y, T, T); }
-        ctx.drawImage(img, X, Y, T, T);
-        // faísca do pavio
-        const sp = Math.floor(time * 20) % 2;
-        ctx.fillStyle = sp ? '#ffcd38' : '#ffffff';
-        ctx.fillRect(X + 11 * u, Y + (sp ? 0 : u), 2 * u, 2 * u);
-        if (b.t < 0.6) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff4040'; if (sp) ctx.fillRect(X + 2 * u, Y + 3 * u, 12 * u, 12 * u); ctx.globalAlpha = 1; }
+        shadow(ctx, X + T * 0.48, Y + T * 0.9, T * 0.3, T * 0.08);
+        if (b.owner === 'b') { ctx.fillStyle = 'rgba(255,64,64,0.3)'; rrect(ctx, X + T * 0.05, Y + T * 0.05, T * 0.9, T * 0.9, T * 0.2); ctx.fill(); }
+        ctx.drawImage(CB.Px.bomb(f), X, Y, T, T);
+        if (b.t < 0.6 && Math.floor(time * 20) % 2) { ctx.drawImage(CB.Px.bombWhite ? CB.Px.bombWhite(f) : CB.Px.bomb(f), X, Y, T, T); }
+        this.spark(ctx, X + T * 0.76, Y + T * 0.13, T * 0.14, time);
       }
 
       // fogo
-      for (const k in g.flames) this.flame(ctx, +k % g.W, Math.floor(+k / g.W), g.flames[k], T, time);
+      ctx.save();
+      for (const k in g.flames) this.flame(ctx, +k % g.W, Math.floor(+k / g.W), g.flames[k], T, time, 0);
+      for (const k in g.flames) this.flame(ctx, +k % g.W, Math.floor(+k / g.W), g.flames[k], T, time, 1);
+      for (const k in g.flames) this.flame(ctx, +k % g.W, Math.floor(+k / g.W), g.flames[k], T, time, 2);
+      ctx.restore();
 
       // entidades (ordenadas pela altura)
       const ents = [];
@@ -105,40 +138,43 @@
       for (const e of ents) e.f();
 
       // projéteis
-      for (const p of g.projectiles) ctx.drawImage(CB.Px.projectile(p.col), (p.x - 0.25) * T, (p.y - 0.25) * T, T / 2, T / 2);
+      for (const p of g.projectiles) ctx.drawImage(CB.Px.projectile(p.col), (p.x - 0.32) * T, (p.y - 0.32) * T, T * 0.64, T * 0.64);
 
       // partículas
       for (const p of g.particles) {
         ctx.globalAlpha = Math.min(1, p.t * 3);
         ctx.fillStyle = p.col;
-        const s = Math.max(u * 2, p.s * T);
-        ctx.fillRect(px(p.x) - s / 2, px(p.y) - s / 2, s, s);
+        ctx.beginPath(); ctx.arc(p.x * T, p.y * T, Math.max(2, p.s * T * 0.6), 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
 
-      // escuridão (cemitério e caverna)
       if (world.dark) this.darkness(ctx, g, T, world.dark, time);
 
       // textos flutuantes
       ctx.textAlign = 'center';
-      ctx.font = 'bold ' + Math.round(T * 0.42) + 'px Pixelify, monospace';
+      ctx.font = '700 ' + Math.round(T * 0.46) + 'px ' + FONT;
+      ctx.lineJoin = 'round';
       for (const t of g.texts) {
         ctx.globalAlpha = Math.min(1, t.t * 2);
-        ctx.fillStyle = '#0b0c14'; ctx.fillText(t.s, px(t.x) + 2, px(t.y) + 2);
-        ctx.fillStyle = t.col; ctx.fillText(t.s, px(t.x), px(t.y));
+        ctx.lineWidth = Math.max(3, T * 0.12); ctx.strokeStyle = '#1d1b2a'; ctx.strokeText(t.s, t.x * T, t.y * T);
+        ctx.fillStyle = t.col; ctx.fillText(t.s, t.x * T, t.y * T);
       }
       ctx.globalAlpha = 1;
 
       // barra de vida do chefão
-      if (g.boss && g.boss.state !== 'intro' || (g.boss && g.boss.state === 'intro' && g.boss.t < 1)) {
-        const b = g.boss, bw = T * 9, bx = (g.W * T - bw) / 2, by = T * 0.18, bh = T * 0.42;
-        ctx.fillStyle = '#0b0c14'; ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
-        ctx.fillStyle = '#333c57'; ctx.fillRect(bx, by, bw, bh);
-        ctx.fillStyle = b.phase === 2 ? '#ff4040' : '#e43b44';
-        ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.maxHp), bh);
-        ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(bx, by, bw * Math.max(0, b.hp / b.maxHp), bh / 3);
-        ctx.font = 'bold ' + Math.round(T * 0.34) + 'px Pixelify, monospace';
-        ctx.fillStyle = '#ffffff'; ctx.fillText(b.def.name, g.W * T / 2, by + bh * 0.8);
+      if (g.boss && (g.boss.state !== 'intro' || g.boss.t < 1)) {
+        const b = g.boss, bw = T * 9, bx = (g.W * T - bw) / 2, by = T * 0.16, bh = T * 0.5, k = Math.max(0, b.hp / b.maxHp);
+        ctx.fillStyle = '#1d1b2a'; rrect(ctx, bx - 4, by - 4, bw + 8, bh + 8, bh); ctx.fill();
+        ctx.fillStyle = '#3a3f5c'; rrect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
+        if (k > 0) {
+          const gr = ctx.createLinearGradient(0, by, 0, by + bh);
+          gr.addColorStop(0, b.phase === 2 ? '#ff8a6a' : '#ff6a7a'); gr.addColorStop(1, b.phase === 2 ? '#c8231a' : '#b8233a');
+          ctx.fillStyle = gr; rrect(ctx, bx, by, Math.max(bh, bw * k), bh, bh / 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.35)'; rrect(ctx, bx + bh * 0.3, by + bh * 0.12, Math.max(0, bw * k - bh * 0.6), bh * 0.25, bh * 0.12); ctx.fill();
+        }
+        ctx.font = '700 ' + Math.round(T * 0.36) + 'px ' + FONT;
+        ctx.lineWidth = 3; ctx.strokeStyle = '#1d1b2a'; ctx.strokeText(b.def.name, g.W * T / 2, by + bh * 0.78);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(b.def.name, g.W * T / 2, by + bh * 0.78);
       }
       ctx.restore();
 
@@ -146,91 +182,101 @@
       if (g.freeze > 0) { ctx.fillStyle = 'rgba(115,239,247,0.12)'; ctx.fillRect(0, 0, L.W, L.H); }
     },
 
-    flame(ctx, x, y, f, T, time) {
-      const k = Math.min(1, f.t / 0.55), grow = k > 0.8 ? (1 - k) * 5 : 1, w = 0.85 * grow * (0.6 + 0.4 * k);
-      const X = x * T, Y = y * T, u = T / 16;
-      const layers = [[w, '#b13e53'], [w * 0.75, '#ef7d57'], [w * 0.5, '#ffcd38'], [w * 0.22, '#ffffff']];
-      const wob = Math.floor(time * 20 + x + y) % 2 ? u : 0;
-      for (const [s, col] of layers) {
-        ctx.fillStyle = col;
-        const h = Math.round(T * s / 2 + wob * (s > 0.5 ? 1 : 0));
-        const kind = f.kind;
-        if (kind === 'c') {
-          ctx.fillRect(X + T / 2 - h, Y + T / 2 - h, 2 * h, 2 * h);
-          ctx.fillRect(X, Y + T / 2 - h * 0.7, T, 1.4 * h); ctx.fillRect(X + T / 2 - h * 0.7, Y, 1.4 * h, T);
-        } else if (kind === 'h') ctx.fillRect(X, Y + T / 2 - h, T, 2 * h);
-        else if (kind === 'v') ctx.fillRect(X + T / 2 - h, Y, 2 * h, T);
-        else {
-          const d = +kind[1];
-          // pedaço da ponta: liga no lado de onde veio a explosão
-          const len = T * 0.78;
-          if (d === 0) ctx.fillRect(X + T / 2 - h, Y, 2 * h, len);
-          else if (d === 1) ctx.fillRect(X + T / 2 - h, Y + T - len, 2 * h, len);
-          else if (d === 2) ctx.fillRect(X + T - len, Y + T / 2 - h, len, 2 * h);
-          else ctx.fillRect(X, Y + T / 2 - h, len, 2 * h);
-          const cx = d === 2 ? X + T - len : d === 3 ? X + len : X + T / 2;
-          const cy = d === 0 ? Y + len : d === 1 ? Y + T - len : Y + T / 2;
-          ctx.fillRect(cx - h * 0.7, cy - h * 0.7, 1.4 * h, 1.4 * h);
-        }
+    spark(ctx, x, y, r, time) {
+      const k = 0.7 + 0.3 * Math.sin(time * 40);
+      const gl = ctx.createRadialGradient(x, y, 0, x, y, r * 1.6);
+      gl.addColorStop(0, 'rgba(255,240,160,0.9)'); gl.addColorStop(1, 'rgba(255,140,40,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 1.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + time * 6, rr = i % 2 ? r * 0.3 : r * k; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill();
+    },
+
+    // fogo em 3 camadas (externa, meio, miolo), desenhadas em passadas para emendar bem
+    flame(ctx, x, y, f, T, time, layer) {
+      const k = Math.min(1, f.t / 0.55), grow = k > 0.82 ? (1 - k) * 5.5 : 1;
+      const wob = 1 + 0.06 * Math.sin(time * 30 + x * 2 + y * 3);
+      const w = T * 0.86 * grow * (0.55 + 0.45 * k) * wob * [1, 0.68, 0.32][layer];
+      const col = [k > 0.3 ? '#ef4a2a' : '#b8233a', '#ffb03a', '#fff6c8'][layer];
+      ctx.fillStyle = col;
+      if (layer === 0) { ctx.shadowColor = 'rgba(255,120,40,0.8)'; ctx.shadowBlur = T * 0.3; } else ctx.shadowBlur = 0;
+      const X = x * T, Y = y * T, cx = X + T / 2, cy = Y + T / 2, h = w / 2;
+      const kind = f.kind;
+      if (kind === 'c') {
+        ctx.beginPath(); ctx.arc(cx, cy, h * 1.15, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(X, cy - h, T, 2 * h); ctx.fillRect(cx - h, Y, 2 * h, T);
+      } else if (kind === 'h') ctx.fillRect(X - 1, cy - h, T + 2, 2 * h);
+      else if (kind === 'v') ctx.fillRect(cx - h, Y - 1, 2 * h, T + 2);
+      else {
+        const d = +kind[1], len = T * 0.62;
+        // ponta arredondada: liga no lado de onde veio a explosão
+        if (d === 0) { ctx.fillRect(cx - h, Y - 1, 2 * h, len); rrect(ctx, cx - h, Y, 2 * h, T * 0.92, h); }
+        else if (d === 1) { ctx.fillRect(cx - h, Y + T - len, 2 * h, len + 1); rrect(ctx, cx - h, Y + T * 0.08, 2 * h, T * 0.92, h); }
+        else if (d === 2) { ctx.fillRect(X + T - len, cy - h, len + 1, 2 * h); rrect(ctx, X + T * 0.08, cy - h, T * 0.92, 2 * h, h); }
+        else { ctx.fillRect(X - 1, cy - h, len, 2 * h); rrect(ctx, X, cy - h, T * 0.92, 2 * h, h); }
+        ctx.fill();
       }
+      ctx.shadowBlur = 0;
     },
 
     player(ctx, g, skin, T, time) {
-      const p = g.player, u = T / 16;
+      const p = g.player;
       const X = (p.x - 0.5) * T, Y = (p.y - 0.5) * T;
-      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(X + 4 * u, Y + 14 * u, 8 * u, 2 * u);
+      shadow(ctx, X + T / 2, Y + T * 0.9, T * 0.3, T * 0.08);
+      const S = T * 1.08, off = (S - T) / 2;
       if (p.dead) {
-        // giro de derrota
         const k = Math.min(1, g.stateT / 1.2);
         ctx.save(); ctx.translate(X + T / 2, Y + T / 2); ctx.rotate(k * Math.PI * 4); ctx.scale(1 - k * 0.7, 1 - k * 0.7);
-        ctx.drawImage(CB.Px.playerWhite(skin, 0, 0), -T / 2, -T / 2, T, T); ctx.restore();
+        ctx.drawImage(CB.Px.playerWhite(skin, 0, 0), -S / 2, -S / 2, S, S); ctx.restore();
         return;
       }
       if (g.state === 'won') {
         const k = Math.min(1, g.stateT / 0.8);
-        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(X + T / 2, Y + T / 2); ctx.scale(1 - k * 0.8, 1 + k); ctx.drawImage(CB.Px.player(skin, 0, 0), -T / 2, -T / 2, T, T); ctx.restore();
+        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(X + T / 2, Y + T / 2); ctx.scale(1 - k * 0.8, 1 + k); ctx.drawImage(CB.Px.player(skin, 0, 0), -S / 2, -S / 2, S, S); ctx.restore();
         return;
       }
       if (p.inv > 0 && p.shield <= 0 && Math.floor(time * 14) % 2) return;
       const fr = p.moving ? Math.floor(p.anim) % 2 : 0;
-      const bob = p.moving && fr ? -u : 0;
+      const bob = p.moving ? -Math.abs(Math.sin(p.anim * Math.PI / 2)) * T * 0.06 : Math.sin(time * 3) * T * 0.015;
       if (p.ghost > 0) ctx.globalAlpha = p.ghost < 2 && Math.floor(time * 10) % 2 ? 0.3 : 0.6;
-      ctx.drawImage(CB.Px.player(skin, p.dir, fr), X, Y + bob - u, T, T);
+      ctx.drawImage(CB.Px.player(skin, p.dir, fr), X - off, Y - off + bob - T * 0.06, S, S);
       ctx.globalAlpha = 1;
       if (p.shield > 0 && !(p.shield < 2 && Math.floor(time * 10) % 2)) {
-        ctx.strokeStyle = 'rgba(115,239,247,0.85)'; ctx.lineWidth = Math.max(2, u * 1.5);
-        ctx.beginPath(); ctx.arc(X + T / 2, Y + T / 2, T * 0.58 + Math.sin(time * 8) * u, 0, Math.PI * 2); ctx.stroke();
+        const r = T * 0.62 + Math.sin(time * 8) * T * 0.03;
+        const gr = ctx.createRadialGradient(X + T / 2, Y + T / 2, r * 0.6, X + T / 2, Y + T / 2, r);
+        gr.addColorStop(0, 'rgba(115,239,247,0)'); gr.addColorStop(1, 'rgba(115,239,247,0.45)');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X + T / 2, Y + T / 2, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(200,250,255,0.9)'; ctx.lineWidth = Math.max(2, T * 0.05); ctx.stroke();
       }
     },
 
     enemy(ctx, e, T, time, g) {
-      const u = T / 16, X = (e.x - 0.5) * T, Y = (e.y - 0.5) * T;
+      const X = (e.x - 0.5) * T, Y = (e.y - 0.5) * T;
       const fr = Math.floor(e.anim) % 2;
-      ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(X + 4 * u, Y + 14 * u, 8 * u, 2 * u);
+      shadow(ctx, X + T / 2, Y + T * 0.9, T * 0.3, T * 0.08, 0.22);
       let img = CB.Px.enemy(e.type, fr);
       if ((e.inv > 0 && Math.floor(time * 16) % 2) || (e.fuse > 0 && Math.floor(time * 12) % 2)) img = CB.Px.enemyWhite(e.type, fr);
+      const bob = e.type === 'morcego' || e.type === 'fantasma' ? Math.sin(e.anim * 1.5) * T * 0.06 - T * 0.06 : 0;
       ctx.save();
-      if (e.def.wallpass) ctx.globalAlpha = 0.78;
+      if (e.def.wallpass) ctx.globalAlpha = 0.8;
       if (e.spawn > 0) { const k = 1 - e.spawn / 0.6; ctx.translate(X + T / 2, Y + T); ctx.scale(k, k); ctx.translate(-T / 2, -T); ctx.drawImage(img, 0, 0, T, T); }
-      else {
-        const flip = e.dir === 2;
-        if (flip) { ctx.translate(X + T, Y); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, T, T); }
-        else ctx.drawImage(img, X, Y, T, T);
-      }
+      else if (e.dir === 3) { ctx.translate(X + T, Y + bob); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, T, T); }
+      else ctx.drawImage(img, X, Y + bob, T, T);
       ctx.restore();
       if (e.def.hp > 1 && e.hp > 0) {
-        for (let k = 0; k < e.hp; k++) { ctx.fillStyle = '#0b0c14'; ctx.fillRect(X + 2 * u + k * 4 * u, Y - 2 * u, 3.5 * u, 2 * u); ctx.fillStyle = '#e43b44'; ctx.fillRect(X + 2.5 * u + k * 4 * u, Y - 1.5 * u, 2.5 * u, u); }
+        for (let k = 0; k < e.hp; k++) ctx.drawImage(CB.Px.heart(true), X + T * 0.12 + k * T * 0.26, Y - T * 0.2, T * 0.26, T * 0.26);
       }
-      if (g.freeze > 0) { ctx.fillStyle = 'rgba(115,239,247,0.45)'; ctx.fillRect(X + 2 * u, Y + 2 * u, 12 * u, 13 * u); }
+      if (g.freeze > 0) {
+        ctx.fillStyle = 'rgba(160,240,255,0.45)'; rrect(ctx, X + T * 0.1, Y + T * 0.1, T * 0.8, T * 0.85, T * 0.2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = Math.max(1.5, T * 0.04); ctx.stroke();
+      }
     },
 
     boss(ctx, b, T, time) {
-      const fr = Math.floor(b.anim) % 2, S = T * 2.2;
+      const fr = Math.floor(b.anim) % 2, S = T * 2.5;
       const X = b.x * T, Y = b.y * T;
-      // sombra
-      ctx.fillStyle = 'rgba(0,0,0,' + (0.3 - Math.min(0.2, b.air * 0.06)) + ')';
-      const sw = S * (0.8 - Math.min(0.3, b.air * 0.1));
-      ctx.beginPath(); ctx.ellipse(X, Y + S * 0.42, sw / 2, S * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+      shadow(ctx, X, Y + S * 0.36, S * (0.38 - Math.min(0.15, b.air * 0.05)), S * 0.08, 0.3 - Math.min(0.18, b.air * 0.06));
       let img = CB.Px.boss(b.def.id, fr);
       if ((b.inv > 0 && Math.floor(time * 18) % 2) || (b.dying > 0 && Math.floor(time * 10) % 2)) img = CB.Px.bossWhite(b.def.id, fr);
       ctx.save();
@@ -240,7 +286,10 @@
       if (b.dying > 0) { const k = b.dying / 2.2; ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); }
       if (b.state === 'intro') { const k = Math.min(1, (1.8 - b.t) / 0.8); ctx.scale(k, k); }
       if (b.state === 'charge' && b.t > 0) ctx.translate((Math.random() - 0.5) * T * 0.15, 0);
-      ctx.drawImage(img, -S / 2, -S / 2 - T * 0.1, S, S);
+      // respirando
+      const br = 1 + Math.sin(time * 4) * 0.025;
+      ctx.scale(br, 2 - br);
+      ctx.drawImage(img, -S / 2, -S / 2 - T * 0.15, S, S);
       ctx.restore();
     },
 
@@ -251,7 +300,7 @@
       const x = c.getContext('2d');
       x.globalCompositeOperation = 'source-over';
       x.clearRect(0, 0, W, H);
-      x.fillStyle = 'rgba(5,5,15,' + amount + ')';
+      x.fillStyle = 'rgba(8,6,22,' + amount + ')';
       x.fillRect(0, 0, W, H);
       x.globalCompositeOperation = 'destination-out';
       const hole = (cx, cy, r) => {
@@ -270,10 +319,10 @@
     // fundo animado do menu
     menuBg(cv, time) {
       const ctx = cv.getContext('2d');
-      const W = cv.width, H = cv.height, T = Math.max(24, Math.round(H / 9));
-      ctx.imageSmoothingEnabled = false;
+      const W = cv.width, H = cv.height, T = Math.max(32, Math.round(H / 7));
+      ctx.imageSmoothingEnabled = true;
       const w = Math.floor(time / 6) % CB.WORLDS.length, tl = CB.Px.tiles(w);
-      const off = (time * T * 0.5) % (T * 2);
+      const off = (time * T * 0.4) % (T * 2);
       for (let y = -1; y * T < H + T; y++) for (let x = -2; x * T < W + T; x++) {
         const X = x * T + off, Y = y * T;
         const solid = ((x + 100) % 2 === 0 && (y + 100) % 2 === 0);
@@ -281,7 +330,9 @@
         const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
         if (!solid && h % 5 === 0) ctx.drawImage(tl.soft, X, Y, T, T);
       }
-      ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
+      const gr = ctx.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.75);
+      gr.addColorStop(0, 'rgba(26,28,44,0.35)'); gr.addColorStop(1, 'rgba(26,28,44,0.8)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     }
   };
 

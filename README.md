@@ -1,6 +1,6 @@
 # 💣 CrashBomber
 
-Jogo de bombas para **Android** em pixel art: solte bombas, exploda os blocos, pegue poderes,
+Jogo de bombas para **Android** em estilo desenho animado: solte bombas, exploda os blocos, pegue poderes,
 derrote os monstros e encontre a saída escondida. São **100 fases em 10 mundos**, e **a cada 10 fases tem um chefão**.
 
 ## Como funciona
@@ -46,7 +46,7 @@ app/src/main/java/com/crashbomber/game/WebBundle.kt      # atualização leve (s
 app/src/main/assets/www/                                  # o jogo (HTML5 Canvas + JavaScript)
   index.html, css/style.css
   js/data.js      # mundos, monstros, chefões, poderes, loja e geração das 100 fases
-  js/pixel.js     # toda a pixel art, desenhada no código
+  js/art.js       # toda a arte (estilo cartoon), desenhada no código
   js/game.js      # regras: movimento em grade, bombas, explosões, IA dos monstros e chefões
   js/render.js    # desenho da arena
   js/audio.js     # sons e músicas
@@ -54,7 +54,7 @@ app/src/main/assets/www/                                  # o jogo (HTML5 Canvas
   js/main.js      # telas, controles e laço principal
 ```
 
-Toda a pixel art é desenhada no código (`js/pixel.js`). Fonte Pixelify Sans (OFL).
+Toda a arte é desenhada no código, em estilo cartoon (`js/art.js`). Fonte Fredoka (OFL).
 Sons e músicas CC0: Kenney e "Apple Cider Juiced!" (Zane Little) — veja `audio/CREDITOS.txt`.
 
 ## Baixar / compilar o APK

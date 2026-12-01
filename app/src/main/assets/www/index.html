@@ -8,11 +8,11 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <canvas id="game" class="pixel"></canvas>
+  <canvas id="game"></canvas>
 
   <!-- MENU -->
   <section id="menu" class="screen active">
-    <canvas id="menuBg" class="menu-bg pixel"></canvas>
+    <canvas id="menuBg" class="menu-bg"></canvas>
     <div class="menu-wrap">
       <div class="logo">
         <div class="logo-top">CRASH</div>
@@ -20,7 +20,7 @@
         <div class="tagline">Explode tudo. Acha a saída.</div>
       </div>
       <div class="menu-side">
-        <canvas id="menuHero" class="menu-hero pixel" width="48" height="32"></canvas>
+        <canvas id="menuHero" class="menu-hero" width="288" height="200"></canvas>
         <div class="menu-buttons">
           <button class="btn big primary" data-go="levels">▶ JOGAR</button>
           <button class="btn big" data-go="shop">🛒 LOJA</button>
@@ -73,10 +73,10 @@
       <div id="hudLevel" class="hud-level">1-1</div>
       <div id="hudHearts" class="hud-hearts"></div>
       <div class="hud-stats">
-        <div><canvas class="stat-ico pixel" data-ico="bomba" width="16" height="16"></canvas><b id="stBomb">1</b></div>
-        <div><canvas class="stat-ico pixel" data-ico="fogo" width="16" height="16"></canvas><b id="stFire">1</b></div>
-        <div><canvas class="stat-ico pixel" data-ico="patins" width="16" height="16"></canvas><b id="stSpeed">0</b></div>
-        <div id="stKickRow"><canvas class="stat-ico pixel" data-ico="chute" width="16" height="16"></canvas><b>✓</b></div>
+        <div><canvas class="stat-ico" data-ico="bomba" width="64" height="64"></canvas><b id="stBomb">1</b></div>
+        <div><canvas class="stat-ico" data-ico="fogo" width="64" height="64"></canvas><b id="stFire">1</b></div>
+        <div><canvas class="stat-ico" data-ico="patins" width="64" height="64"></canvas><b id="stSpeed">0</b></div>
+        <div id="stKickRow"><canvas class="stat-ico" data-ico="chute" width="64" height="64"></canvas><b>✓</b></div>
       </div>
     </div>
     <div class="hud-right">
@@ -140,7 +140,7 @@
   <div id="toast" class="toast"></div>
 
   <script src="js/data.js"></script>
-  <script src="js/pixel.js"></script>
+  <script src="js/art.js"></script>
   <script src="js/game.js"></script>
   <script src="js/render.js"></script>
   <script src="js/audio.js"></script>

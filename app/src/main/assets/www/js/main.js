@@ -22,18 +22,11 @@
   function lvLabel(n) { return (CB.worldOf(n) + 1) + '-' + (((n - 1) % 10) + 1); }
   function updateCoins() { $$('.coin-val').forEach(e => { if (e.id !== 'hudCoins') e.textContent = save.coins; }); }
   function drawTo(canvas, img) {
-    const x = canvas.getContext('2d'); x.imageSmoothingEnabled = false;
+    const x = canvas.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
     x.clearRect(0, 0, canvas.width, canvas.height);
     x.drawImage(img, 0, 0, canvas.width, canvas.height);
   }
-  function heartImg(full) {
-    const P = CB.Px.Px(16, 16), c = full ? '#e43b44' : '#333c57';
-    P.circ(5.5, 6.5, 2.9, c).circ(10.5, 6.5, 2.9, c).poly([[2.6, 7], [13.4, 7], [8, 13.5]], c);
-    if (full) P.p(5, 5, '#ffffff');
-    P.outline();
-    return P.c;
-  }
-  const HEART = [heartImg(false), heartImg(true)];
+  const HEART = [CB.Px.heart(false), CB.Px.heart(true)];
 
   // ---------------- telas ----------------
   function show(id, push) {
@@ -61,10 +54,12 @@
   // ---------------- menu ----------------
   function drawHero() {
     const c = $('#menuHero'), x = c.getContext('2d');
-    x.imageSmoothingEnabled = false;
+    x.imageSmoothingEnabled = true;
     x.clearRect(0, 0, c.width, c.height);
-    x.drawImage(CB.Px.player(Save.skin(), 0, Math.floor(clock * 3) % 2), 4, 8, 24, 24);
-    x.drawImage(CB.Px.bomb(Math.floor(clock * 4) % 3), 26, 14, 18, 18);
+    const bob = Math.abs(Math.sin(clock * 4)) * 8;
+    x.drawImage(CB.Px.player(Save.skin(), 0, Math.floor(clock * 3) % 2), 10, 30 - bob, 160, 160);
+    x.drawImage(CB.Px.bomb(Math.floor(clock * 4) % 3), 160, 80, 110, 110);
+    CB.Render.spark(x, 160 + 110 * 0.76, 80 + 110 * 0.13, 15, clock);
   }
   function refreshSettings() {
     $('#soundBtn').textContent = 'Som: ' + (save.sound ? 'sim' : 'não');
@@ -110,7 +105,7 @@
       const lock = n > save.unlocked, boss = CB.isBoss(n);
       b.className = 'btn lv' + (lock ? ' lock' : '') + (boss ? ' boss' : '') + (n === save.unlocked && !save.stars[n] ? ' next' : '');
       if (boss) {
-        const c = document.createElement('canvas'); c.width = 32; c.height = 32; c.className = 'pixel';
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
         drawTo(c, CB.Px.boss(CB.BOSSES[viewWorld].id, 0));
         if (lock) c.style.filter = 'brightness(0)';
         b.appendChild(c);
@@ -147,7 +142,7 @@
       for (const u of CB.UPGRADES) {
         const have = save.upgrades[u.id] || 0, maxed = u.base + have >= u.max;
         const card = document.createElement('div'); card.className = 'card';
-        const c = document.createElement('canvas'); c.width = 16; c.height = 16; c.className = 'pixel';
+        const c = document.createElement('canvas'); c.width = 112; c.height = 112;
         drawTo(c, UP_ICON[u.id] === 'moeda' ? CB.Px.coin(0) : CB.Px.item(UP_ICON[u.id]));
         const info = document.createElement('div'); info.className = 'info';
         const steps = u.max - u.base;
@@ -170,7 +165,7 @@
       for (const s of CB.SKINS) {
         const owned = save.skins.indexOf(s.id) >= 0, sel = save.skin === s.id;
         const card = document.createElement('div'); card.className = 'card' + (sel ? ' sel' : '');
-        const c = document.createElement('canvas'); c.width = 16; c.height = 16; c.className = 'pixel';
+        const c = document.createElement('canvas'); c.width = 112; c.height = 112;
         drawTo(c, CB.Px.player(s, 0, 0));
         const info = document.createElement('div'); info.className = 'info';
         info.innerHTML = '<b>' + s.name + '</b><small>' + (sel ? 'Em uso' : owned ? 'Comprado' : 'Roupa nova') + '</small>';
@@ -362,7 +357,7 @@
       hudCache.hearts = hk;
       const box = $('#hudHearts'); box.innerHTML = '';
       for (let k = 0; k < Math.max(p.maxHearts, p.hearts); k++) {
-        const c = document.createElement('canvas'); c.width = 16; c.height = 16; c.className = 'pixel';
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
         drawTo(c, HEART[k < p.hearts ? 1 : 0]); box.appendChild(c);
       }
     }
@@ -376,7 +371,7 @@
     const left = g.enemies.length;
     setText('#hudEnemies', g.boss ? 'Chefão: ' + Math.max(0, g.boss.hp) + ' ❤' : left ? 'Monstros: ' + left : (g.doorShown ? 'Vá para a saída!' : 'Ache a saída!'));
   }
-  $$('.stat-ico').forEach(c => drawTo(c, CB.Px.item(c.dataset.ico)));
+  $$('.stat-ico').forEach(c => drawTo(c, CB.Px.icon(c.dataset.ico)));
 
   // ---------------- tamanho da tela ----------------
   function resize() {
@@ -393,7 +388,7 @@
     lastT = now; clock += dt;
     if (screen === 'menu') {
       CB.Render.menuBg($('#menuBg'), clock);
-      if (Math.floor(clock * 6) !== Math.floor((clock - dt) * 6)) drawHero();
+      drawHero();
     }
     if (screen === 'hud' && game) {
       if (!paused) {
