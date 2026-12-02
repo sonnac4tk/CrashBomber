@@ -16,10 +16,26 @@
   }
 
   const R = {
-    layout(cv) {
+    // câmera aproximada (~9 fileiras na tela) que segue o herói; se a arena couber, fica centralizada
+    layout(cv, g, time) {
       const W = cv.width, H = cv.height;
-      const T = Math.max(8, Math.floor(Math.min(W / CB.COLS, H / CB.ROWS)));
-      return { T, ox: Math.floor((W - T * CB.COLS) / 2), oy: Math.floor((H - T * CB.ROWS) / 2), W, H };
+      const fit = Math.min(W / CB.COLS, H / CB.ROWS);
+      const T = Math.max(8, Math.floor(Math.max(fit, Math.min(H / 9, W / 13))));
+      const AW = T * CB.COLS, AH = T * CB.ROWS;
+      const clampAxis = (view, size, focus) => size <= view ? (view - size) / 2 : Math.max(view - size, Math.min(0, view / 2 - focus));
+      let tx = (W - AW) / 2, ty = (H - AH) / 2;
+      if (g) {
+        tx = clampAxis(W, AW, g.player.x * T);
+        ty = clampAxis(H, AH, g.player.y * T);
+        const c = this._cam;
+        if (!c || c.g !== g || c.T !== T) this._cam = { g, T, x: tx, y: ty, t: time };
+        else {
+          const dt = Math.max(0, Math.min(0.1, time - c.t)), k = 1 - Math.exp(-dt * 8);
+          c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; c.t = time;
+        }
+        tx = this._cam.x; ty = this._cam.y;
+      }
+      return { T, ox: Math.round(tx), oy: Math.round(ty), W, H };
     },
 
     background(ctx, L, world) {
@@ -41,7 +57,7 @@
     },
 
     draw(ctx, g, skin, time) {
-      const cv = ctx.canvas, L = this.layout(cv), T = L.T;
+      const cv = ctx.canvas, L = this.layout(cv, g, time), T = L.T;
       const world = CB.WORLDS[g.lv.world], tl = CB.Px.tiles(g.lv.world);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       this.background(ctx, L, world);
@@ -161,9 +177,11 @@
       }
       ctx.globalAlpha = 1;
 
-      // barra de vida do chefão
+      ctx.restore();
+
+      // barra de vida do chefão (fixa no topo da tela)
       if (g.boss && (g.boss.state !== 'intro' || g.boss.t < 1)) {
-        const b = g.boss, bw = T * 9, bx = (g.W * T - bw) / 2, by = T * 0.16, bh = T * 0.5, k = Math.max(0, b.hp / b.maxHp);
+        const b = g.boss, bh = Math.max(14, T * 0.5), bw = Math.min(T * 9, L.W * 0.46), bx = (L.W - bw) / 2, by = bh * 0.5, k = Math.max(0, b.hp / b.maxHp);
         ctx.fillStyle = '#1d1b2a'; rrect(ctx, bx - 4, by - 4, bw + 8, bh + 8, bh); ctx.fill();
         ctx.fillStyle = '#3a3f5c'; rrect(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
         if (k > 0) {
@@ -172,11 +190,11 @@
           ctx.fillStyle = gr; rrect(ctx, bx, by, Math.max(bh, bw * k), bh, bh / 2); ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,0.35)'; rrect(ctx, bx + bh * 0.3, by + bh * 0.12, Math.max(0, bw * k - bh * 0.6), bh * 0.25, bh * 0.12); ctx.fill();
         }
-        ctx.font = '700 ' + Math.round(T * 0.36) + 'px ' + FONT;
-        ctx.lineWidth = 3; ctx.strokeStyle = '#1d1b2a'; ctx.strokeText(b.def.name, g.W * T / 2, by + bh * 0.78);
-        ctx.fillStyle = '#ffffff'; ctx.fillText(b.def.name, g.W * T / 2, by + bh * 0.78);
+        ctx.font = '700 ' + Math.round(bh * 0.72) + 'px ' + FONT;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3; ctx.strokeStyle = '#1d1b2a'; ctx.strokeText(b.def.name, L.W / 2, by + bh * 0.78);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(b.def.name, L.W / 2, by + bh * 0.78);
       }
-      ctx.restore();
 
       if (g.flash > 0) { ctx.fillStyle = 'rgba(228,59,68,' + (g.flash * 1.4).toFixed(2) + ')'; ctx.fillRect(0, 0, L.W, L.H); }
       if (g.freeze > 0) { ctx.fillStyle = 'rgba(115,239,247,0.12)'; ctx.fillRect(0, 0, L.W, L.H); }
@@ -224,23 +242,29 @@
       const p = g.player;
       const X = (p.x - 0.5) * T, Y = (p.y - 0.5) * T;
       shadow(ctx, X + T / 2, Y + T * 0.9, T * 0.3, T * 0.08);
-      const S = T * 1.08, off = (S - T) / 2;
+      // o herói é desenhado maior que um quadrado, com os pés no chão do quadrado
+      const S = T * 1.5, left = X + T / 2 - S / 2, top = Y + T * 0.97 - S * 0.95;
       if (p.dead) {
         const k = Math.min(1, g.stateT / 1.2);
         ctx.save(); ctx.translate(X + T / 2, Y + T / 2); ctx.rotate(k * Math.PI * 4); ctx.scale(1 - k * 0.7, 1 - k * 0.7);
-        ctx.drawImage(CB.Px.playerWhite(skin, 0, 0), -S / 2, -S / 2, S, S); ctx.restore();
+        ctx.drawImage(CB.Px.playerWhite(skin, 0, 0), -S / 2, -S * 0.6, S, S); ctx.restore();
         return;
       }
       if (g.state === 'won') {
         const k = Math.min(1, g.stateT / 0.8);
-        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(X + T / 2, Y + T / 2); ctx.scale(1 - k * 0.8, 1 + k); ctx.drawImage(CB.Px.player(skin, 0, 0), -S / 2, -S / 2, S, S); ctx.restore();
+        ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(X + T / 2, Y + T / 2); ctx.scale(1 - k * 0.8, 1 + k); ctx.drawImage(CB.Px.player(skin, 0, 0), -S / 2, -S * 0.6, S, S); ctx.restore();
         return;
       }
       if (p.inv > 0 && p.shield <= 0 && Math.floor(time * 14) % 2) return;
-      const fr = p.moving ? Math.floor(p.anim) % 2 : 0;
-      const bob = p.moving ? -Math.abs(Math.sin(p.anim * Math.PI / 2)) * T * 0.06 : Math.sin(time * 3) * T * 0.015;
+      const fr = p.moving ? Math.floor(p.anim * 1.2) % 4 : 0;
       if (p.ghost > 0) ctx.globalAlpha = p.ghost < 2 && Math.floor(time * 10) % 2 ? 0.3 : 0.6;
-      ctx.drawImage(CB.Px.player(skin, p.dir, fr), X - off, Y - off + bob - T * 0.06, S, S);
+      // parado: respira (estica e encolhe de leve, preso nos pés)
+      const br = p.moving ? 0 : Math.sin(time * 3.2) * 0.025;
+      ctx.save();
+      ctx.translate(X + T / 2, Y + T * 0.97);
+      ctx.scale(1 - br * 0.6, 1 + br);
+      ctx.drawImage(CB.Px.player(skin, p.dir, fr), left - X - T / 2, top - Y - T * 0.97, S, S);
+      ctx.restore();
       ctx.globalAlpha = 1;
       if (p.shield > 0 && !(p.shield < 2 && Math.floor(time * 10) % 2)) {
         const r = T * 0.62 + Math.sin(time * 8) * T * 0.03;
@@ -260,9 +284,11 @@
       const bob = e.type === 'morcego' || e.type === 'fantasma' ? Math.sin(e.anim * 1.5) * T * 0.06 - T * 0.06 : 0;
       ctx.save();
       if (e.def.wallpass) ctx.globalAlpha = 0.8;
-      if (e.spawn > 0) { const k = 1 - e.spawn / 0.6; ctx.translate(X + T / 2, Y + T); ctx.scale(k, k); ctx.translate(-T / 2, -T); ctx.drawImage(img, 0, 0, T, T); }
-      else if (e.dir === 3) { ctx.translate(X + T, Y + bob); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, T, T); }
-      else ctx.drawImage(img, X, Y + bob, T, T);
+      // um pouco maiores que o quadrado, com os pés no chão
+      const S = T * 1.22, k = e.spawn > 0 ? 1 - e.spawn / 0.6 : 1;
+      ctx.translate(X + T / 2, Y + T * 0.97 + bob);
+      ctx.scale(e.dir === 3 && e.spawn <= 0 ? -k : k, k);
+      ctx.drawImage(img, -S / 2, -S * 0.95, S, S);
       ctx.restore();
       if (e.def.hp > 1 && e.hp > 0) {
         for (let k = 0; k < e.hp; k++) ctx.drawImage(CB.Px.heart(true), X + T * 0.12 + k * T * 0.26, Y - T * 0.2, T * 0.26, T * 0.26);

@@ -84,12 +84,12 @@
   ];
 
   CB.SKINS = [
-    { id: 'classico', name: 'Clássico', body: '#3b5dc9', acc: '#ef7d57', cost: 0 },
-    { id: 'fogo', name: 'Brasa', body: '#b13e53', acc: '#ffcd38', cost: 300 },
-    { id: 'mato', name: 'Mato', body: '#38b764', acc: '#a7f070', cost: 300 },
-    { id: 'noite', name: 'Noite', body: '#29366f', acc: '#73eff7', cost: 600 },
-    { id: 'ouro', name: 'Ouro', body: '#f5b700', acc: '#ffffff', cost: 1500 },
-    { id: 'sombra', name: 'Sombra', body: '#1a1c2c', acc: '#b13e53', cost: 3000 }
+    { id: 'classico', name: 'Clássico', body: '#3b6ee8', acc: '#ff8a3a', hair: '#5a341c', cost: 0 },
+    { id: 'fogo', name: 'Brasa', body: '#d8334a', acc: '#ffcd38', hair: '#ff6a1f', cost: 300 },
+    { id: 'mato', name: 'Mato', body: '#3aa848', acc: '#a7f070', hair: '#2a5a1c', skin1: '#f6d2b0', skin2: '#d89a6a', cost: 300 },
+    { id: 'noite', name: 'Noite', body: '#29366f', acc: '#73eff7', hair: '#e8ecff', cost: 600 },
+    { id: 'ouro', name: 'Ouro', body: '#f5b700', acc: '#ffffff', hair: '#ffe36a', skin1: '#ffe9d6', skin2: '#f2b892', cost: 1500 },
+    { id: 'sombra', name: 'Sombra', body: '#2a2438', acc: '#e8445a', hair: '#1d1b2a', skin1: '#d9a27a', skin2: '#9a5e3a', cost: 3000 }
   ];
 
   // ---------- gerador pseudoaleatório com semente (fases sempre iguais) ----------
