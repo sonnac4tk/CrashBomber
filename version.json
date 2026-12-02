@@ -1,0 +1,9 @@
+{
+  "versionCode": 5,
+  "versionName": "1.0.5",
+  "apkUrl": "https://raw.githubusercontent.com/sonnac4tk/CrashBomber/main/crashbomber.apk?v=5",
+  "webUrl": "https://raw.githubusercontent.com/sonnac4tk/CrashBomber/main/www.zip?v=5",
+  "webSha256": "753001ae07097291ca3627fd7f91d7d80c41679f7a8cde1dc3fe99fb76d5ce33",
+  "nativeHash": "c22dc12533bfbf61",
+  "notes": "Galeria com as artes dos 10 mundos (fase e arena do chefão de cada um)"
+}
